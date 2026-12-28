@@ -1,7 +1,7 @@
-# Pico2UltraHiResUSBDDC (USB Digital Audio Device)
+# Pico2USBDDC (USB Digital Audio Device)
 
-本プロジェクトは、RP2350(RaspberryPiPico2)上で動作する、**USB Audio Class 1.0** に準拠した **USBデジタルオーディオコンバータ（USB-DDC）** です。  
-USB経由で入力された2ch PCMオーディオ信号に対し、高品質なアップサンプリング処理を行い、**I²Sインターフェイス**を通じてDACチップへ出力します。
+本プロジェクトは、虹色アリスさんのPico2UltraHiResUSBDDCをベースにRP2350(RaspberryPiPico2)上で動作する、**USB Audio Class 1.0** に準拠した **USBデジタルオーディオコンバータ（USB-DDC）** です。 
+USB経由で入力された2ch PCMオーディオ信号に対し、高品質なアップサンプリング処理を行い、**I²Sインターフェイス**を通じてDACチップへ出力します。またMCKL出力を追加して対応DACの拡大をはかりました。
 
 ---
 
@@ -18,6 +18,8 @@ USB経由で入力された2ch PCMオーディオ信号に対し、高品質な�
 - リアルタイム・FIR/IIRハイブリッドフィルタによる最大32倍アップサンプリング(16倍以下ではすべてFIRで変換します)
 - 2ch ステレオ PCM 入力（16bit / 24bit）
 - 複数のDACチップと動作確認済（TI PCM5102, ESS ES9038Q2M等）
+- MCLK出力（Combo384ライク動作：44.1/48kHz時512fs、88.2/96KHz時256fs）
+- MUTE出力（Combo384ライク動作：LでMUTE解除）
 
 ---
 
@@ -88,21 +90,26 @@ RP2350(RaspberryPiPico2)上の仕様で可能な範囲で、出力ピンアサ�
 　　
 ### ピンアサイン
 
-デフォルトでは以下のようになっています (Seed XIAO RP2350推奨)
+デフォルトでは以下のようになっています (Seed XIAO RP2350推奨) 
+  <img src="image/XIAO_RP2350_PIN.png" alt="RP2040 PORT" width="50%"> 
 
 I2S
+- I2S MCLK : GP2 (44.1/48kHz: fs x 512, 88.2/96kHz: fs x 256)
 - I2S DATA : GP26
-- I2S BCLK : GP27
+- I2S BCK  : GP27
 - I2S LRCK : GP28 (I2S_SIDESET_BASE + 1)
 
-I2C (PCM5102では不要)
+MUTE
+- MUTE PIN : GP7 LでMUTE解除（Combo384仕様） 
+
+I2C (現在 Disable)
 - SDA : GP6
 - SCL : GP7
 
-DAC ENABLE(PCM5102では不要)
+DAC ENABLE(現在 Disable)
 - DAC ENABLE PIN : GP5
 
-パワーモード切替(オプション)
+パワーモード切替(現在 Disable)
 - POWERMODE SW PIN : GP0
 パワーモード切替を使用する際は、ALWAYS_HIGH_POWERおよびALWAYS_LOW_POWERをfalseにしてください。
 (LOW_POWERモードを使用する構成の場合、768kHz/705.6kHz以下を推奨します)
@@ -134,10 +141,12 @@ ES9038Q2Mを使用する場合は「ES9038Q2M」、ES909Q2Mを使用する場合
 ## 📚 ライセンス
 
 MIT License  
-Copyright 2025 ArqAlice
+Copyright 2025 ArqAlice  
+Modified by Takazine 2026
 
 ---
 
 ## 📝 参考文献
+- [トランジスタ技術 2025年9月号](https://toragi.cqpub.co.jp/magazine/202509/)
 - [Interface ラズパイPico DAC特設ページ](https://interface.cqpub.co.jp/pico_dac/)
 - [USB Audio Class 1.0 Spec (USB.org)](https://www.usb.org/documents)
