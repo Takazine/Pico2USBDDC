@@ -1,5 +1,7 @@
 /*
-* Copyright (c) 2025 ArqAlice 
+* Copyright (c) 2025 ArqAlice
+* Modified by Takazine 2026
+* Assisted by GitHub Copilot
 *
 * Released under the MIT license
 * https://opensource.org/licenses/mit-license.php
@@ -24,12 +26,12 @@
 // Test mode
 #define TEST_MODE (true)
 #define TEST_PIN1 (1)
-#define TEST_PIN2 (2)
+#define TEST_PIN2 (0)
 
 // String Desc.
-#define MFG_NAME ("ArqAlice")
-#define DEVICE_NAME ("Pico2 UltraHiRes USB-DDC")
-#define WEBSITE_ADDR ("y.tomi0131@gmail.com:")
+#define MFG_NAME ("Takazine")
+#define DEVICE_NAME ("Pico2 USB-DDC")
+#define WEBSITE_ADDR ("1234ABCD")
 
 // Faster I2S slew rate
 #define I2S_SLEWRATE_FAST_ENABLE (true)
@@ -40,6 +42,7 @@
 // Power Mode Switch Pin
 // The Hi-Power Mode, Core0 uses 384KHz FIR Filter
 #define POWER_MODE_SWITCH_PIN (0)
+#define ENABLE_POWER_MODE_SWITCH (false)
 #define ALWAYS_HIGH_POWER (true)
 #define ALWAYS_LOW_POWER (false)
 
@@ -50,8 +53,10 @@
 
 // I2S Pin : sideset0:BCLK, sideset1:LRCK (if No Changed)
 #define I2S_SIDESET_CHANGE (false)
+#define I2S_MCLK_PIN (2)
 #define I2S_DATA_PIN (26)
 #define I2S_SIDESET_BASE (27)
+#define MUTE_PIN (7)
 
 // Upsampler control
 // Core0 ratio is for 48k family; 96k uses /2, 192k uses /4 (min 1).
@@ -138,7 +143,7 @@
 // original HIGH_POWER settings (336MHz / V_CORE_HI) are restored synchronously
 // BEFORE upsampling runs. USB enumeration is unaffected (clk_usb is
 // independent of sys clock/voltage).
-#define ENABLE_IDLE_DOWN_CLOCK (true)
+#define ENABLE_IDLE_DOWN_CLOCK (false)
 #define IDLE_DOWN_DELAY_US (100000)
 // Housekeeping cadence in the timer ISR via absolute-time gate (500ms, same
 // as the original fixed 250us * 2000 ticks).

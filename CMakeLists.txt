@@ -34,7 +34,7 @@ set(PICO_BOARD pico2 CACHE STRING "Board type")
 include(pico_sdk_import.cmake)
 include(example_auto_set_url.cmake)
 
-project(Pico2UltraHiResUSBDDC C CXX ASM)
+project(Pico2USBDDC C CXX ASM)
 
 # Use bundled pico‑extras from the repository
 add_subdirectory(pico-extras)
@@ -48,7 +48,7 @@ pico_sdk_init()
 add_subdirectory(src)
 
 # Compile Definitions
-target_compile_definitions(Pico2UltraHiResUSBDDC PRIVATE
+target_compile_definitions(Pico2USBDDC PRIVATE
     AUDIO_FREQ_MAX=192000
 
     # ours are zero based, so say so

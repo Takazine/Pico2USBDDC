@@ -1,5 +1,7 @@
 /*
  * Copyright (c) 2025 ArqAlice
+ * Modified by Takazine 2026
+ * Assisted by GitHub Copilot
  *
  * Released under the MIT license
  * https://opensource.org/licenses/mit-license.php
@@ -107,6 +109,17 @@ static void core0_timer_set_period(uint32_t period_us)
 // アップサンプリング処理のタイミングをセットする
 bool __not_in_flash_func(core0_timer_callback)(struct repeating_timer *t)
 {
+	if (enable_output)
+	{
+		gpio_set_dir(MUTE_PIN, GPIO_OUT);
+		gpio_put(MUTE_PIN, 0);
+	}
+	else
+	{
+		gpio_set_dir(MUTE_PIN, GPIO_IN);
+		gpio_pull_up(MUTE_PIN);
+	}
+
 	// ES9038Q2Mの周波数切り替え時のノイズ対策
 	if (USE_ESS_DAC && KIND_ESS_DAC == ES9038Q2M && get_ess_dac_mute())
 	{
@@ -127,6 +140,7 @@ bool __not_in_flash_func(core0_timer_callback)(struct repeating_timer *t)
 	if ((int64_t)(now_us - next_housekeeping_us) >= 0)
 	{
 		next_housekeeping_us = now_us + CORE0_HOUSEKEEPING_US;
+#if ENABLE_POWER_MODE_SWITCH
 		// パワーモード切り替え
 		if ((gpio_get(POWER_MODE_SWITCH_PIN) || ALWAYS_HIGH_POWER) && (!ALWAYS_LOW_POWER))
 		{
@@ -160,6 +174,9 @@ bool __not_in_flash_func(core0_timer_callback)(struct repeating_timer *t)
 				renew_clock(is_high_power_mode);
 			}
 		}
+#else
+		is_high_power_mode = ALWAYS_HIGH_POWER;
+#endif
 
 		gpio_put(ONBOARD_LED_PIN, is_high_power_mode);
 
@@ -240,10 +257,12 @@ int main(void)
 	audio_state.bit_depth = 16;
 	audio_state.mute = false;
 
+#if ENABLE_POWER_MODE_SWITCH
 	// パワーモード切り替え用
 	gpio_init(POWER_MODE_SWITCH_PIN);
 	gpio_set_dir(POWER_MODE_SWITCH_PIN, GPIO_IN);
 	gpio_pull_down(POWER_MODE_SWITCH_PIN);
+#endif
 
 	// オンボードLED点灯用
 	gpio_init(ONBOARD_LED_PIN);
@@ -284,6 +303,11 @@ int main(void)
 
 	usb_sound_card_init();
 	sleep_ms(100);
+
+	// MUTE PIN = OPEN (pull-up)
+	gpio_init(MUTE_PIN);
+	gpio_set_dir(MUTE_PIN, GPIO_IN);
+	gpio_pull_up(MUTE_PIN);
 
 	// watchdog_enable(50, 1);
 

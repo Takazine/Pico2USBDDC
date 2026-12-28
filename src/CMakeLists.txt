@@ -22,7 +22,7 @@ file(GLOB DSP_SRC
         )
 
 # Add executable. Default name is the project name, version 0.1
-add_executable(Pico2UltraHiResUSBDDC
+add_executable(Pico2USBDDC
         main.c
         general_func.c
         usb_device_control.c
@@ -41,22 +41,22 @@ add_executable(Pico2UltraHiResUSBDDC
         ${DSP_SRC}
 )
 
-pico_set_program_name(Pico2UltraHiResUSBDDC "Pico2UltraHiResUSBDDC")
-pico_set_program_version(Pico2UltraHiResUSBDDC "0.1")
+pico_set_program_name(Pico2USBDDC "Pico2USBDDC")
+pico_set_program_version(Pico2USBDDC "0.1")
 
 # Generate PIO header
-pico_generate_pio_header(Pico2UltraHiResUSBDDC ${CMAKE_CURRENT_LIST_DIR}/i2s.pio)
+pico_generate_pio_header(Pico2USBDDC ${CMAKE_CURRENT_LIST_DIR}/i2s.pio)
 
 # Modify the below lines to enable/disable output over UART/USB
-#pico_enable_stdio_uart(Pico2UltraHiResUSBDDC 0)
-#pico_enable_stdio_usb(Pico2UltraHiResUSBDDC 0)
+#pico_enable_stdio_uart(Pico2USBDDC 0)
+#pico_enable_stdio_usb(Pico2USBDDC 0)
 
 # Add the standard library to the build
-target_link_libraries(Pico2UltraHiResUSBDDC
+target_link_libraries(Pico2USBDDC
         pico_stdlib)
 
 # Add the standard include files to the build
-target_include_directories(Pico2UltraHiResUSBDDC PRIVATE
+target_include_directories(Pico2USBDDC PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/../pico-extras
         ${CMAKE_CURRENT_SOURCE_DIR}/..
@@ -65,9 +65,9 @@ target_include_directories(Pico2UltraHiResUSBDDC PRIVATE
 )
 
 # Add any user requested libraries
-target_link_libraries(Pico2UltraHiResUSBDDC 
-        hardware_pio 
-        usb_device 
+target_link_libraries(Pico2USBDDC
+        hardware_pio
+        usb_device
         pico_multicore
         hardware_clocks
         hardware_adc
@@ -80,9 +80,9 @@ target_link_libraries(Pico2UltraHiResUSBDDC
         pico_float
 )
 
-pico_set_float_implementation(Pico2UltraHiResUSBDDC pico_vfp)
+pico_set_float_implementation(Pico2USBDDC pico_vfp)
 
-target_link_options(Pico2UltraHiResUSBDDC PRIVATE
+target_link_options(Pico2USBDDC PRIVATE
         -flto
         "LINKER:-u,__wrap_printf"
         "LINKER:-u,__wrap_puts"
@@ -93,4 +93,4 @@ target_link_options(Pico2UltraHiResUSBDDC PRIVATE
         "LINKER:-u,__wrap_log10f"
 )
 
-pico_add_extra_outputs(Pico2UltraHiResUSBDDC)
+pico_add_extra_outputs(Pico2USBDDC)

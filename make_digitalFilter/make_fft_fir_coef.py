@@ -24,8 +24,11 @@ BLOCK_SMALL = BlockConfig(head_block_len=64, tail_block_len=64, max_tail_parts=2
 
 # Default attenuation targets (hp = high power mode, lp = low power mode)
 DEFAULT_PASS_HZ = 20000.0
-DEFAULT_ATTEN_HP_DB = 145.0
+DEFAULT_ATTEN_HP_DB = 120.0
 DEFAULT_ATTEN_LP_DB = 120.0
+
+# Limit CPU cost while retaining at least a 0.05 dB equiripple passband.
+MAX_FIR_TAPS = 248
 
 FREQZ_POINTS = 65536
 
@@ -39,8 +42,8 @@ REMEZ_MAX_PASS_RIPPLE_DB = 0.05
 # Core1 filter specs
 CORE1_PASS_HZ = 20000.0
 CORE1_STOP_RATIO = 0.49
-CORE1_ATTEN_HP_DB = 140.0
-CORE1_ATTEN_LP_DB = 110.0
+CORE1_ATTEN_HP_DB = 120.0
+CORE1_ATTEN_LP_DB = 100.0
 CORE1_POLY_TAPS_MAX = 48
 
 # Halfband FIR filter specs
@@ -53,7 +56,7 @@ HB_44_HI_PASS_HZ = 20000.0
 HB_44_HI_STOP_HZ = 264600.0
 HB_48_HI_PASS_HZ = 20000.0
 HB_48_HI_STOP_HZ = 288000.0
-HB_STOP_ATTEN_DB = 145.0
+HB_STOP_ATTEN_DB = 125.0
 
 
 @dataclass
@@ -99,17 +102,17 @@ class Spec:
 #   block    : BLOCK_LARGE / BLOCK_SMALL (see presets above)
 #   tag      : optional suffix to keep two same-type filters apart
 CORE0_SPECS = [
-    Spec(fs_out=176400.0, up_ratio=4, f_stop=28000.0, block=BLOCK_LARGE),
-    Spec(fs_out=176400.0, up_ratio=2, f_stop=44100.0, block=BLOCK_SMALL),
-    Spec(fs_out=192000.0, up_ratio=4, f_stop=28000.0, block=BLOCK_LARGE),
-    Spec(fs_out=192000.0, up_ratio=2, f_stop=48000.0, block=BLOCK_SMALL),
-    Spec(fs_out=352800.0, up_ratio=8, f_stop=28000.0, block=BLOCK_LARGE),
-    Spec(fs_out=352800.0, up_ratio=4, f_stop=44100.0, block=BLOCK_LARGE, tag="22050"),
-    Spec(fs_out=352800.0, up_ratio=4, f_stop=48000.0, block=BLOCK_LARGE, tag="24000"),
-    Spec(fs_out=352800.0, up_ratio=2, f_stop=96000.0, block=BLOCK_SMALL),
-    Spec(fs_out=384000.0, up_ratio=8, f_stop=28000.0, block=BLOCK_LARGE),
-    Spec(fs_out=384000.0, up_ratio=4, f_stop=48000.0, block=BLOCK_LARGE),
-    Spec(fs_out=384000.0, up_ratio=2, f_stop=96000.0, block=BLOCK_SMALL),
+    Spec(fs_out=176400.0, up_ratio=4, f_stop=25500.0, f_pass=20000.0, block=BLOCK_LARGE),
+    Spec(fs_out=176400.0, up_ratio=2, f_stop=25500.0, f_pass=20000.0, block=BLOCK_SMALL),
+    Spec(fs_out=192000.0, up_ratio=4, f_stop=26000.0, f_pass=20000.0, block=BLOCK_LARGE),
+    Spec(fs_out=192000.0, up_ratio=2, f_stop=26000.0, f_pass=20000.0, block=BLOCK_SMALL),
+    Spec(fs_out=352800.0, up_ratio=8, f_stop=30600.0, f_pass=20000.0, block=BLOCK_LARGE),
+    Spec(fs_out=352800.0, up_ratio=4, f_stop=30600.0, f_pass=20000.0, block=BLOCK_LARGE, tag="22050"),
+    Spec(fs_out=352800.0, up_ratio=4, f_stop=30600.0, f_pass=20000.0, block=BLOCK_LARGE, tag="24000"),
+    Spec(fs_out=352800.0, up_ratio=2, f_stop=96000.0, f_pass=20000.0, block=BLOCK_SMALL),
+    Spec(fs_out=384000.0, up_ratio=8, f_stop=31600.0, f_pass=20000.0, block=BLOCK_LARGE),
+    Spec(fs_out=384000.0, up_ratio=4, f_stop=31600.0, f_pass=20000.0, block=BLOCK_LARGE),
+    Spec(fs_out=384000.0, up_ratio=2, f_stop=96000.0, f_pass=20000.0, block=BLOCK_SMALL),
 ]
 
 
@@ -123,12 +126,21 @@ def core1_name(fs_out: float, up_ratio: int) -> str:
 
 
 def make_core1_spec(fs_out: float, up_ratio: int, block: BlockConfig) -> Spec:
+    fs_in = int(round(fs_out / up_ratio))
+    f_pass = CORE1_PASS_HZ
+    stop_edges = {
+        44100: 30600.0,
+        48000: 31600.0,
+        88200: 30600.0,
+        96000: 31600.0,
+    }
+    f_stop = stop_edges.get(fs_in, core1_stop(fs_out))
     return Spec(
         name=core1_name(fs_out, up_ratio),
         fs_out=fs_out,
         up_ratio=up_ratio,
-        f_stop=core1_stop(fs_out),
-        f_pass=CORE1_PASS_HZ,
+        f_stop=f_stop,
+        f_pass=f_pass,
         block=block,
         atten_hp_db=CORE1_ATTEN_HP_DB,
         atten_lp_db=CORE1_ATTEN_LP_DB,
@@ -315,6 +327,22 @@ def design_lowpass(fs_out: float, f_pass: float, f_stop: float, up_ratio: int, a
     norm_width = width / (fs_out / 2.0)
     _, beta = signal.kaiserord(atten_db, norm_width)
 
+    candidate_taps = align_to_multiple(min(max_taps, MAX_FIR_TAPS), up_ratio)
+    if candidate_taps <= max_taps:
+        try:
+            taps = signal.remez(
+                candidate_taps,
+                [0.0, f_pass, f_stop, fs_out / 2.0],
+                [1.0, 0.0],
+                fs=fs_out,
+            )
+            stop_att = remez_stop_atten_db(taps, fs_out, f_stop, candidate_taps)
+            ripple_db = remez_pass_ripple_db(taps, fs_out, f_pass, candidate_taps)
+            if stop_att >= atten_db and ripple_db <= REMEZ_MAX_PASS_RIPPLE_DB:
+                return taps * up_ratio, beta, stop_att
+        except Exception:
+            pass
+
     result = remez_design(fs_out, f_pass, f_stop, up_ratio, atten_db, max_taps, beta)
     if result is not None:
         taps, stop_att = result
@@ -326,7 +354,7 @@ def design_lowpass(fs_out: float, f_pass: float, f_stop: float, up_ratio: int, a
 
 def design_filter(spec: Spec, atten_db: float):
     max_phase_len = max(spec.head_block_len, spec.tail_block_len * spec.max_tail_parts)
-    max_taps = spec.up_ratio * max_phase_len
+    max_taps = min(spec.up_ratio * max_phase_len, align_to_multiple(MAX_FIR_TAPS, spec.up_ratio))
     return design_lowpass(spec.fs_out, spec.f_pass, spec.f_stop, spec.up_ratio, atten_db, max_taps)
 
 

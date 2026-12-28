@@ -2,7 +2,7 @@
 
 ## 1. Project overview
 
-**Pico2UltraHiResUSBDDC** is a **USB Audio Class 1.0** compliant USB-DDC firmware targeting **RP2350 (Raspberry Pi Pico 2)**.
+**Pico2USBDDC** is a **USB Audio Class 1.0** compliant USB-DDC firmware targeting **RP2350 (Raspberry Pi Pico 2)**.
 The device receives stereo PCM over USB isochronous OUT, performs real-time upsampling, and outputs **32-bit I²S** to an external DAC.
 
 Primary goals:
@@ -25,7 +25,7 @@ Linux/macOS example:
 
 ```bash
 git clone <repo>
-cd Pico2UltraHiResUSBDDC
+cd Pico2USBDDC
 mkdir -p build
 cd build
 cmake .. \
@@ -45,9 +45,9 @@ cmake --build .
 ```
 
 Build outputs are under `build/src/`:
-- `Pico2UltraHiResUSBDDC.uf2` (flashable)
-- `Pico2UltraHiResUSBDDC.elf` (debug)
-- `Pico2UltraHiResUSBDDC.bin`
+- `Pico2USBDDC.uf2` (flashable)
+- `Pico2USBDDC.elf` (debug)
+- `Pico2USBDDC.bin`
 
 Notes:
 - If you already have Pico SDK installed, prefer `-DPICO_SDK_PATH=<path>` instead of fetching from Git.
@@ -56,7 +56,7 @@ Notes:
 ### 2.2 Flash
 
 1. Hold **BOOTSEL** on Pico 2 while connecting USB.
-2. Copy `build/src/Pico2UltraHiResUSBDDC.uf2` to the mounted drive.
+2. Copy `build/src/Pico2USBDDC.uf2` to the mounted drive.
 3. The device should enumerate as a standard USB audio device.
 
 ## 3. Repository layout

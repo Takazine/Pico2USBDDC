@@ -1,5 +1,7 @@
 /*
-* Copyright (c) 2025 ArqAlice 
+* Copyright (c) 2025 ArqAlice
+* Modified by Takazine 2026
+* Assisted by GitHub Copilot
 *
 * Released under the MIT license
 * https://opensource.org/licenses/mit-license.php
@@ -14,8 +16,11 @@
 
 static const PIO pio = pio0;
 static const uint sm = 0;
+static const uint mclk_sm = 1;
 static pio_sm_config sm_config;
+static pio_sm_config mclk_sm_config;
 static uint offset;
+static volatile bool i2s_sync_pending;
 
 #define DMA_TX_CHAIN_CHANNELS (2)
 
@@ -142,13 +147,20 @@ static void __not_in_flash_func(dma_tx_chain_service)(void)
 
 void reset_i2s_freq(void)
 {
+    pio_sm_set_enabled(pio, sm, false);
+    pio_sm_set_enabled(pio, mclk_sm, false);
+    pio_sm_clear_fifos(pio, sm);
+    pio_sm_clear_fifos(pio, mclk_sm);
     I2S_freq_init(pio, sm, &sm_config, offset);
+    I2S_MCLK_freq_init(pio, mclk_sm, &mclk_sm_config, &sm_config, 64u);
+    i2s_sync_pending = true;
 }
 
 void init_i2s_interface(void)
 {
     if(I2S_SLEWRATE_FAST_ENABLE)
     {
+        gpio_set_slew_rate(I2S_MCLK_PIN, GPIO_SLEW_RATE_FAST);
         gpio_set_slew_rate(I2S_DATA_PIN, GPIO_SLEW_RATE_FAST);
         gpio_set_slew_rate(I2S_SIDESET_BASE, GPIO_SLEW_RATE_FAST);
         gpio_set_slew_rate(I2S_SIDESET_BASE + 1, GPIO_SLEW_RATE_FAST);
@@ -156,6 +168,7 @@ void init_i2s_interface(void)
 
     if(I2S_STRENGTH_REINFORCE_ENABLE)
     {
+        gpio_set_drive_strength(I2S_MCLK_PIN, GPIO_DRIVE_STRENGTH_12MA);
         gpio_set_drive_strength(I2S_DATA_PIN, GPIO_DRIVE_STRENGTH_12MA);
         gpio_set_drive_strength(I2S_SIDESET_BASE, GPIO_DRIVE_STRENGTH_12MA);
         gpio_set_drive_strength(I2S_SIDESET_BASE + 1, GPIO_DRIVE_STRENGTH_12MA);
@@ -171,6 +184,7 @@ void init_i2s_interface(void)
         I2S_32bit_program_init(pio, sm, I2S_DATA_PIN, I2S_SIDESET_BASE, AUDIO_INITIAL_FREQ, &sm_config, &offset);
     }
 
+    I2S_MCLK_program_init(pio, mclk_sm, I2S_MCLK_PIN, &sm_config, 64u, &mclk_sm_config);
     reset_i2s_freq();
 
     // DMA setup (chained, no IRQ)
@@ -234,10 +248,6 @@ void __not_in_flash_func(dma_tx_start)(void)
     if(enable_output == true && enable_output_prev == false)
     {
         time_start_output = get_absolute_time();
-        // Resync I2S frame phase on playback start to prevent L/R swap.
-        pio_sm_set_enabled(pio, sm, false);
-        pio_sm_clear_fifos(pio, sm);
-        pio_sm_restart(pio, sm);
         reset_i2s_freq();
     }
     bool was_running = enable_output_prev;
@@ -304,6 +314,11 @@ void __not_in_flash_func(dma_tx_start)(void)
 
         }
         dma_tx_chain_service();
+        if (i2s_sync_pending && pio_sm_get_tx_fifo_level(pio, sm) > 0)
+        {
+            pio_enable_sm_mask_in_sync(pio, (1u << sm) | (1u << mclk_sm));
+            i2s_sync_pending = false;
+        }
     }
     else
     {
@@ -338,6 +353,9 @@ bool dma_tx_no_submit_pending(void)
 
 void dma_stop_and_clear(void)
 {
+    pio_sm_set_enabled(pio, sm, false);
+    pio_sm_set_enabled(pio, mclk_sm, false);
+
     // DMAを強制停止
     for (int i = 0; i < DMA_TX_CHAIN_CHANNELS; i++)
         dma_channel_abort(dma_ch[i]);
@@ -346,7 +364,9 @@ void dma_stop_and_clear(void)
     dma_hw->ints0 = (1u << dma_ch[0]) | (1u << dma_ch[1]);
 
     // FIFOバッファをクリア
-    pio_sm_clear_fifos(pio0, 0);
+    pio_sm_clear_fifos(pio, sm);
+    pio_sm_clear_fifos(pio, mclk_sm);
+    i2s_sync_pending = true;
 
     // Clear control state only.
     // NOTE: previously this did memset(&dma_tx, 0, sizeof(DMA_TX_STRUCTURE)),
