@@ -296,8 +296,8 @@ const FFT_FIR_PROFILE *fft_fir_core0_select_profile(uint32_t freq, uint16_t rati
         break;
     case 88200:
         if (ratio == 4)
-            return is_high_power ? &fft_fir_profile_in88200_to_352800_u4_tag24000_hp
-                                 : &fft_fir_profile_in88200_to_352800_u4_tag24000_lp;
+            return is_high_power ? &fft_fir_profile_in88200_to_352800_u4_hp
+                                 : &fft_fir_profile_in88200_to_352800_u4_lp;
         if (ratio == 2)
             return is_high_power ? &fft_fir_profile_in88200_to_176400_u2_hp
                                  : &fft_fir_profile_in88200_to_176400_u2_lp;

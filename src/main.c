@@ -270,14 +270,14 @@ int main(void)
 	gpio_put(ONBOARD_LED_PIN, true);
 
 	// DACチップ制御用I2Cの初期化
-	setup_I2C();
+	//setup_I2C();
 
 	// ESS DACを初期化
-	if (USE_ESS_DAC)
-	{
-		ess_dac_initialize();
-		sleep_ms(10);
-	}
+	//if (USE_ESS_DAC)
+	//{
+	//	ess_dac_initialize();
+	//	sleep_ms(10);
+	//}
 
 	// アップサンプリング処理用Timer割り込みをアタッチする
 	add_repeating_timer_us(-TIMER0_US, core0_timer_callback, NULL, &timer0);
@@ -286,18 +286,18 @@ int main(void)
 	multicore_launch_core1(core1_main);
 
 	// Activate DAC
-	if (USE_ESS_DAC)
-	{
-		ess_dac_activate();
-		sleep_ms(10);
-	}
+	//if (USE_ESS_DAC)
+	//{
+	//	ess_dac_activate();
+	//	sleep_ms(10);
+	//}
 
 	// ESS DAC SETUP
-	if (USE_ESS_DAC)
-	{
-		ess_dac_i2c_setup();
-		initialize_i2c_ringbuffer(SIZE_I2C_RINGBUFFER, &i2c_ringbuffer0);
-	}
+	//if (USE_ESS_DAC)
+	//{
+	//	ess_dac_i2c_setup();
+	//	initialize_i2c_ringbuffer(SIZE_I2C_RINGBUFFER, &i2c_ringbuffer0);
+	//}
 	// アップサンプリングフィルタを初期化する
 	init_upsampling_filter();
 

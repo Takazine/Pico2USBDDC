@@ -14,23 +14,23 @@
 #define FFT_FIR_MAX_FFT_LEN (512)
 #define FFT_FIR_MAX_PACKED_LEN (FFT_FIR_MAX_FFT_LEN)
 #define FFT_FIR_MAX_HEAD_PARTS (1)
-#define FFT_FIR_MAX_TAIL_PARTS (1)
+#define FFT_FIR_MAX_TAIL_PARTS (2)
 #define FFT_FIR_MAX_UP_RATIO (8)
-#define FFT_FIR_MAX_PHASE_LEN (59)
+#define FFT_FIR_MAX_PHASE_LEN (124)
 #define FFT_FIR_MAX_INPUT (FFT_FIR_HEAD_BLOCK_LEN)
 #define FFT_FIR_MAX_OUTPUT (FFT_FIR_HEAD_BLOCK_LEN * FFT_FIR_MAX_UP_RATIO)
 
-#define CORE1_POLY_TAPS_MAX (22)
-#define CORE1_POLY_PHASE_LEN_MAX (11)
+#define CORE1_POLY_TAPS_MAX (48)
+#define CORE1_POLY_PHASE_LEN_MAX (24)
 
-#define FFT_FIR_HALF_BAND_EVEN_TAPS_44 (28)
-#define FFT_FIR_HALF_BAND_CENTER_INDEX_44 (13)
-#define FFT_FIR_HALF_BAND_EVEN_TAPS_48 (28)
-#define FFT_FIR_HALF_BAND_CENTER_INDEX_48 (13)
-#define FFT_FIR_HALF_BAND_EVEN_TAPS_44_HI (28)
-#define FFT_FIR_HALF_BAND_CENTER_INDEX_44_HI (13)
-#define FFT_FIR_HALF_BAND_EVEN_TAPS_48_HI (28)
-#define FFT_FIR_HALF_BAND_CENTER_INDEX_48_HI (13)
+#define FFT_FIR_HALF_BAND_EVEN_TAPS_44 (22)
+#define FFT_FIR_HALF_BAND_CENTER_INDEX_44 (10)
+#define FFT_FIR_HALF_BAND_EVEN_TAPS_48 (22)
+#define FFT_FIR_HALF_BAND_CENTER_INDEX_48 (10)
+#define FFT_FIR_HALF_BAND_EVEN_TAPS_44_HI (22)
+#define FFT_FIR_HALF_BAND_CENTER_INDEX_44_HI (10)
+#define FFT_FIR_HALF_BAND_EVEN_TAPS_48_HI (22)
+#define FFT_FIR_HALF_BAND_CENTER_INDEX_48_HI (10)
 
 typedef struct
 {
@@ -87,14 +87,10 @@ extern const float fft_fir_head_in44100_to_352800_u8_hp[];
 extern const float fft_fir_tail_in44100_to_352800_u8_hp[];
 extern const float fft_fir_head_in44100_to_352800_u8_lp[];
 extern const float fft_fir_tail_in44100_to_352800_u8_lp[];
-extern const float fft_fir_head_in88200_to_352800_u4_tag22050_hp[];
-extern const float fft_fir_tail_in88200_to_352800_u4_tag22050_hp[];
-extern const float fft_fir_head_in88200_to_352800_u4_tag22050_lp[];
-extern const float fft_fir_tail_in88200_to_352800_u4_tag22050_lp[];
-extern const float fft_fir_head_in88200_to_352800_u4_tag24000_hp[];
-extern const float fft_fir_tail_in88200_to_352800_u4_tag24000_hp[];
-extern const float fft_fir_head_in88200_to_352800_u4_tag24000_lp[];
-extern const float fft_fir_tail_in88200_to_352800_u4_tag24000_lp[];
+extern const float fft_fir_head_in88200_to_352800_u4_hp[];
+extern const float fft_fir_tail_in88200_to_352800_u4_hp[];
+extern const float fft_fir_head_in88200_to_352800_u4_lp[];
+extern const float fft_fir_tail_in88200_to_352800_u4_lp[];
 extern const float fft_fir_head_in176400_to_352800_u2_hp[];
 extern const float fft_fir_tail_in176400_to_352800_u2_hp[];
 extern const float fft_fir_head_in176400_to_352800_u2_lp[];
@@ -204,10 +200,8 @@ extern const FFT_FIR_PROFILE fft_fir_profile_in96000_to_192000_u2_hp;
 extern const FFT_FIR_PROFILE fft_fir_profile_in96000_to_192000_u2_lp;
 extern const FFT_FIR_PROFILE fft_fir_profile_in44100_to_352800_u8_hp;
 extern const FFT_FIR_PROFILE fft_fir_profile_in44100_to_352800_u8_lp;
-extern const FFT_FIR_PROFILE fft_fir_profile_in88200_to_352800_u4_tag22050_hp;
-extern const FFT_FIR_PROFILE fft_fir_profile_in88200_to_352800_u4_tag22050_lp;
-extern const FFT_FIR_PROFILE fft_fir_profile_in88200_to_352800_u4_tag24000_hp;
-extern const FFT_FIR_PROFILE fft_fir_profile_in88200_to_352800_u4_tag24000_lp;
+extern const FFT_FIR_PROFILE fft_fir_profile_in88200_to_352800_u4_hp;
+extern const FFT_FIR_PROFILE fft_fir_profile_in88200_to_352800_u4_lp;
 extern const FFT_FIR_PROFILE fft_fir_profile_in176400_to_352800_u2_hp;
 extern const FFT_FIR_PROFILE fft_fir_profile_in176400_to_352800_u2_lp;
 extern const FFT_FIR_PROFILE fft_fir_profile_in48000_to_384000_u8_hp;

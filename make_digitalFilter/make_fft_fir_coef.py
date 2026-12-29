@@ -107,11 +107,10 @@ CORE0_SPECS = [
     Spec(fs_out=192000.0, up_ratio=4, f_stop=26000.0, f_pass=20000.0, block=BLOCK_LARGE),
     Spec(fs_out=192000.0, up_ratio=2, f_stop=26000.0, f_pass=20000.0, block=BLOCK_SMALL),
     Spec(fs_out=352800.0, up_ratio=8, f_stop=30600.0, f_pass=20000.0, block=BLOCK_LARGE),
-    Spec(fs_out=352800.0, up_ratio=4, f_stop=30600.0, f_pass=20000.0, block=BLOCK_LARGE, tag="22050"),
-    Spec(fs_out=352800.0, up_ratio=4, f_stop=30600.0, f_pass=20000.0, block=BLOCK_LARGE, tag="24000"),
+    Spec(fs_out=352800.0, up_ratio=4, f_stop=48000.0, f_pass=40000.0, block=BLOCK_LARGE),
     Spec(fs_out=352800.0, up_ratio=2, f_stop=96000.0, f_pass=20000.0, block=BLOCK_SMALL),
     Spec(fs_out=384000.0, up_ratio=8, f_stop=31600.0, f_pass=20000.0, block=BLOCK_LARGE),
-    Spec(fs_out=384000.0, up_ratio=4, f_stop=31600.0, f_pass=20000.0, block=BLOCK_LARGE),
+    Spec(fs_out=384000.0, up_ratio=4, f_stop=48000.0, f_pass=40000.0, block=BLOCK_LARGE),
     Spec(fs_out=384000.0, up_ratio=2, f_stop=96000.0, f_pass=20000.0, block=BLOCK_SMALL),
 ]
 
@@ -673,8 +672,15 @@ def plot_response_group(group: dict, plt):
     for ax in (ax_gain_zoom, ax_phase_zoom):
         ax.set_xlim(0, zoom_stop)
 
-    ax_gain.set_title(f"{group['label']} (fs={int(fs)} Hz)")
-    ax_gain_zoom.set_title(f"zoom 0..{int(zoom_stop)} Hz  (green=pass {int(group['f_pass'])} Hz, red=stop {int(f_stop)} Hz)")
+    tap_counts = ", ".join(
+        f"{variant}={len(taps)} tap"
+        for variant, taps in group["variants"].items()
+    )
+    ax_gain.set_title(f"{group['label']}\nfs={int(fs)} Hz, {tap_counts}")
+    ax_gain_zoom.set_title(
+        f"zoom 0..{int(zoom_stop)} Hz  "
+        f"(green=pass {int(group['f_pass'])} Hz, red=stop {int(f_stop)} Hz)"
+    )
     for ax in (ax_gain, ax_gain_zoom):
         ax.legend(loc="lower left", fontsize=8)
 
@@ -714,6 +720,13 @@ def plot_filters(profiles: list, poly_profiles: list, halfbands: dict, args) -> 
     if not groups:
         print("no filter matched --filter patterns", file=sys.stderr)
         return
+    if args.hp_only:
+        for group in groups:
+            group["variants"] = {
+                variant: taps
+                for variant, taps in group["variants"].items()
+                if variant == "hp"
+            }
 
     if args.save_csv:
         os.makedirs(args.save_csv, exist_ok=True)
@@ -765,6 +778,11 @@ def parse_args(argv=None):
         default=[],
         metavar="SUBSTR",
         help="only plot filters whose name contains SUBSTR (repeatable, e.g. --filter out176400)",
+    )
+    parser.add_argument(
+        "--hp-only",
+        action="store_true",
+        help="plot only HP-mode filter variants",
     )
     return parser.parse_args(argv)
 
