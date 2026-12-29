@@ -169,6 +169,8 @@
 
 // LED
 #define ONBOARD_LED_PIN (25)
+#define NEOPIX_POWER_PIN (23)
+#define NEOPIX_DATA_PIN (22)
 
 // Core0 Timer0 period (us) 雑多な処理用
 #define TIMER0_US (250)

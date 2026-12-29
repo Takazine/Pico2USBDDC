@@ -31,6 +31,7 @@
 #include "debug_with_gpio.h"
 #include "ess_specific.h"
 #include "nonblocking_i2c.h"
+#include "neopixel.h"
 
 // パワー管理
 volatile bool is_high_power_mode = true;
@@ -121,17 +122,17 @@ bool __not_in_flash_func(core0_timer_callback)(struct repeating_timer *t)
 	}
 
 	// ES9038Q2Mの周波数切り替え時のノイズ対策
-	if (USE_ESS_DAC && KIND_ESS_DAC == ES9038Q2M && get_ess_dac_mute())
-	{
-		if (enable_output)
-		{
-			int64_t elapsed_us = absolute_time_diff_us(time_start_output, get_absolute_time());
-			if (elapsed_us > TIME_ES9038Q2M_DEPOP_USEC)
-			{
-				ess_dac_unmute();
-			}
-		}
-	}
+	//if (USE_ESS_DAC && KIND_ESS_DAC == ES9038Q2M && get_ess_dac_mute())
+	//{
+	//	if (enable_output)
+	//	{
+	//		int64_t elapsed_us = absolute_time_diff_us(time_start_output, get_absolute_time());
+	//		if (elapsed_us > TIME_ES9038Q2M_DEPOP_USEC)
+	//		{
+	//			ess_dac_unmute();
+	//		}
+	//	}
+	//}
 
 	// Absolute-time gate: housekeeping runs every CORE0_HOUSEKEEPING_US
 	// (500ms, identical to the original 2000 ticks * 250us) regardless of
@@ -269,6 +270,11 @@ int main(void)
 	gpio_set_dir(ONBOARD_LED_PIN, GPIO_OUT);
 	gpio_put(ONBOARD_LED_PIN, true);
 
+	neopixel_init();
+	neopix_rgb(127, 127, 127); // NeoPixelを点灯する
+	sleep_ms(20);
+	neopix_rgb(0, 0, 0); // NeoPixelを消灯する
+
 	// DACチップ制御用I2Cの初期化
 	//setup_I2C();
 
@@ -316,6 +322,8 @@ int main(void)
 		// watchdog_update();
 
 		volume_control();
+		neopixel_update_clock();
+		neopixel_update_audio_rate(audio_state.freq);
 
 		// Idle clock-down state machine (HIGH_POWER mode only).
 		// MUST run before upsampling: any pending work restores the original

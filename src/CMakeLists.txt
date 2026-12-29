@@ -38,6 +38,7 @@ add_executable(Pico2USBDDC
         debug_with_gpio.c
         ess_specific.c
         nonblocking_i2c.c
+        neopixel.c
         ${DSP_SRC}
 )
 
@@ -46,6 +47,7 @@ pico_set_program_version(Pico2USBDDC "0.1")
 
 # Generate PIO header
 pico_generate_pio_header(Pico2USBDDC ${CMAKE_CURRENT_LIST_DIR}/i2s.pio)
+pico_generate_pio_header(Pico2USBDDC ${CMAKE_CURRENT_LIST_DIR}/neopixel.pio)
 
 # Modify the below lines to enable/disable output over UART/USB
 #pico_enable_stdio_uart(Pico2USBDDC 0)
