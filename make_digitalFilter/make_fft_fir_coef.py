@@ -3,6 +3,7 @@ import os
 import re
 import sys
 from dataclasses import dataclass
+from typing import Optional
 
 import numpy as np
 from scipy import signal
@@ -70,6 +71,8 @@ class Spec:
     atten_lp_db: float = DEFAULT_ATTEN_LP_DB
     tag: str = ""
     name: str = ""
+    f_stop_hp: Optional[float] = None
+    max_taps_hp: Optional[int] = None
 
     def __post_init__(self):
         if not self.name:
@@ -106,11 +109,48 @@ CORE0_SPECS = [
     Spec(fs_out=176400.0, up_ratio=2, f_stop=25500.0, f_pass=20000.0, block=BLOCK_SMALL),
     Spec(fs_out=192000.0, up_ratio=4, f_stop=26000.0, f_pass=20000.0, block=BLOCK_LARGE),
     Spec(fs_out=192000.0, up_ratio=2, f_stop=26000.0, f_pass=20000.0, block=BLOCK_SMALL),
-    Spec(fs_out=352800.0, up_ratio=8, f_stop=30600.0, f_pass=20000.0, block=BLOCK_LARGE),
-    Spec(fs_out=352800.0, up_ratio=4, f_stop=48000.0, f_pass=40000.0, block=BLOCK_LARGE),
+    # Restore the fork's original 8x HP filters while keeping LP settings unchanged.
+    Spec(
+        fs_out=352800.0,
+        up_ratio=8,
+        f_stop=30600.0,
+        f_pass=20000.0,
+        block=BLOCK_LARGE,
+        atten_hp_db=145.0,
+        f_stop_hp=28000.0,
+        max_taps_hp=512,
+    ),
+    Spec(
+        fs_out=352800.0,
+        up_ratio=4,
+        f_stop=48000.0,
+        f_pass=40000.0,
+        block=BLOCK_LARGE,
+        atten_hp_db=145.0,
+        f_stop_hp=50000.0,
+        max_taps_hp=1024,
+    ),
     Spec(fs_out=352800.0, up_ratio=2, f_stop=96000.0, f_pass=20000.0, block=BLOCK_SMALL),
-    Spec(fs_out=384000.0, up_ratio=8, f_stop=31600.0, f_pass=20000.0, block=BLOCK_LARGE),
-    Spec(fs_out=384000.0, up_ratio=4, f_stop=48000.0, f_pass=40000.0, block=BLOCK_LARGE),
+    Spec(
+        fs_out=384000.0,
+        up_ratio=8,
+        f_stop=31600.0,
+        f_pass=20000.0,
+        block=BLOCK_LARGE,
+        atten_hp_db=145.0,
+        f_stop_hp=28000.0,
+        max_taps_hp=512,
+    ),
+    Spec(
+        fs_out=384000.0,
+        up_ratio=4,
+        f_stop=48000.0,
+        f_pass=40000.0,
+        block=BLOCK_LARGE,
+        atten_hp_db=145.0,
+        f_stop_hp=49500.0,
+        max_taps_hp=1024,
+    ),
     Spec(fs_out=384000.0, up_ratio=2, f_stop=96000.0, f_pass=20000.0, block=BLOCK_SMALL),
 ]
 
@@ -351,10 +391,17 @@ def design_lowpass(fs_out: float, f_pass: float, f_stop: float, up_ratio: int, a
     return window_design(fs_out, f_pass, f_stop, up_ratio, atten_db, max_taps)
 
 
-def design_filter(spec: Spec, atten_db: float):
+def design_filter(
+    spec: Spec,
+    atten_db: float,
+    f_stop_override: Optional[float] = None,
+    max_taps_override: Optional[int] = None,
+):
     max_phase_len = max(spec.head_block_len, spec.tail_block_len * spec.max_tail_parts)
-    max_taps = min(spec.up_ratio * max_phase_len, align_to_multiple(MAX_FIR_TAPS, spec.up_ratio))
-    return design_lowpass(spec.fs_out, spec.f_pass, spec.f_stop, spec.up_ratio, atten_db, max_taps)
+    tap_limit = MAX_FIR_TAPS if max_taps_override is None else max_taps_override
+    max_taps = min(spec.up_ratio * max_phase_len, align_to_multiple(tap_limit, spec.up_ratio))
+    f_stop = spec.f_stop if f_stop_override is None else f_stop_override
+    return design_lowpass(spec.fs_out, spec.f_pass, f_stop, spec.up_ratio, atten_db, max_taps)
 
 
 def design_polyphase_filter(spec: Spec, atten_db: float, max_taps: int):
@@ -486,7 +533,9 @@ def format_c_array(values: np.ndarray, indent: str = "    ", per_line: int = 4) 
 def add_profiles(specs: list, name_prefix: str, profiles: list, maxima: dict):
     for spec in specs:
         for suffix, atten in (("hp", spec.atten_hp_db), ("lp", spec.atten_lp_db)):
-            result = design_filter(spec, atten)
+            f_stop = spec.f_stop_hp if suffix == "hp" and spec.f_stop_hp is not None else spec.f_stop
+            max_taps = spec.max_taps_hp if suffix == "hp" else None
+            result = design_filter(spec, atten, f_stop, max_taps)
             if result is None:
                 raise RuntimeError(f"Failed to design filter for {spec.name}_{suffix}")
             taps, beta, stop_att = result
@@ -507,6 +556,7 @@ def add_profiles(specs: list, name_prefix: str, profiles: list, maxima: dict):
                     "spec": spec,
                     "suffix": suffix,
                     "name_prefix": name_prefix,
+                    "f_stop": f_stop,
                     "taps": taps,
                     "head_fft_len": head_fft_len,
                     "head_block_len": spec.head_block_len,
@@ -586,10 +636,12 @@ def collect_plot_groups(profiles: list, poly_profiles: list, halfbands: dict) ->
                 "label": label,
                 "fs_out": spec.fs_out,
                 "f_pass": spec.f_pass,
-                "f_stop": spec.f_stop,
+                "f_stop": p["f_stop"],
+                "f_stops": {},
                 "variants": {},
             }
             order.append(key)
+        groups[key]["f_stops"][p["suffix"]] = p["f_stop"]
         groups[key]["variants"][p["suffix"]] = p["taps"]
     for p in poly_profiles:
         spec = p["spec"]
@@ -625,7 +677,8 @@ def filter_plot_groups(groups: list, patterns: list) -> list:
 
 
 def group_zoom_stop_hz(group: dict) -> float:
-    return min(group["fs_out"] / 2.0, max(group["f_stop"] * 3.0, group["f_pass"] * 3.0))
+    f_stop = max(group.get("f_stops", {}).values(), default=group["f_stop"])
+    return min(group["fs_out"] / 2.0, max(f_stop * 3.0, group["f_pass"] * 3.0))
 
 
 def compute_response(group: dict) -> list:
@@ -652,9 +705,10 @@ def plot_response_group(group: dict, plt):
     for variant, w, gain_db, phase_deg in compute_response(group):
         color = "C0" if variant == "hp" else ("C1" if variant == "lp" else "C2")
         style = "-" if variant == "hp" else ("--" if variant == "lp" else "-")
+        variant_f_stop = group.get("f_stops", {}).get(variant, f_stop)
         for ax in (ax_gain, ax_phase):
             ax.axvline(group["f_pass"], color="g", lw=0.8, ls=":")
-            ax.axvline(f_stop, color="r", lw=0.8, ls=":")
+            ax.axvline(variant_f_stop, color="r", lw=0.8, ls=":")
         ax_gain.plot(w, gain_db, style, color=color, label=variant)
         ax_phase.plot(w, phase_deg, style, color=color, label=variant)
         zoom_mask = w <= zoom_stop
@@ -677,9 +731,14 @@ def plot_response_group(group: dict, plt):
         for variant, taps in group["variants"].items()
     )
     ax_gain.set_title(f"{group['label']}\nfs={int(fs)} Hz, {tap_counts}")
+    stop_edges = group.get("f_stops", {})
+    if len(set(stop_edges.values())) > 1:
+        stop_label = ", ".join(f"{variant} {int(value)} Hz" for variant, value in stop_edges.items())
+    else:
+        stop_label = f"{int(next(iter(stop_edges.values()), f_stop))} Hz"
     ax_gain_zoom.set_title(
         f"zoom 0..{int(zoom_stop)} Hz  "
-        f"(green=pass {int(group['f_pass'])} Hz, red=stop {int(f_stop)} Hz)"
+        f"(green=pass {int(group['f_pass'])} Hz, red=stop {stop_label})"
     )
     for ax in (ax_gain, ax_gain_zoom):
         ax.legend(loc="lower left", fontsize=8)
@@ -725,6 +784,11 @@ def plot_filters(profiles: list, poly_profiles: list, halfbands: dict, args) -> 
             group["variants"] = {
                 variant: taps
                 for variant, taps in group["variants"].items()
+                if variant == "hp"
+            }
+            group["f_stops"] = {
+                variant: f_stop
+                for variant, f_stop in group.get("f_stops", {}).items()
                 if variant == "hp"
             }
 
@@ -1130,7 +1194,7 @@ def write_coefficient_files(
             cf.write(f"const FFT_FIR_PROFILE fft_fir_profile_{name_id} = {{\n")
             cf.write(f"    .fs_out_hz = {int(spec.fs_out)},\n")
             cf.write(f"    .passband_hz = {int(spec.f_pass)},\n")
-            cf.write(f"    .stopband_hz = {int(spec.f_stop)},\n")
+            cf.write(f"    .stopband_hz = {int(profile['f_stop'])},\n")
             cf.write(f"    .head_fft_len = {profile['head_fft_len']},\n")
             cf.write(f"    .head_block_len = {profile['head_block_len']},\n")
             cf.write(f"    .head_parts = {profile['head_parts']},\n")
