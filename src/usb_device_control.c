@@ -611,6 +611,7 @@ static bool as_set_alternate(struct usb_interface *interface, uint alt)
 	default:
 		break;
 	}
+	gpio_put(ONBOARD_LED_PIN, audio_state.bit_depth != 24);
 	//    usb_warn("SET ALTERNATE %d, bit_depth = %d\n", alt, audio_state.bit_depth);
 	return alt < 4;
 }
