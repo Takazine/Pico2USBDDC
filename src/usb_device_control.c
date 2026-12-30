@@ -32,6 +32,20 @@ static char *descriptor_strings[] =
 #undef AUDIO_SAMPLE_FREQ
 #define AUDIO_SAMPLE_FREQ(frq) (uint8_t)(frq), (uint8_t)((frq >> 8)), (uint8_t)((frq >> 16))
 
+#if USB_44K48K_ONLY
+#define AUDIO_SAMPLE_FREQ_COUNT 2
+#define AUDIO_SAMPLE_FREQS \
+	AUDIO_SAMPLE_FREQ(44100), \
+	AUDIO_SAMPLE_FREQ(48000)
+#else
+#define AUDIO_SAMPLE_FREQ_COUNT 4
+#define AUDIO_SAMPLE_FREQS \
+	AUDIO_SAMPLE_FREQ(44100), \
+	AUDIO_SAMPLE_FREQ(48000), \
+	AUDIO_SAMPLE_FREQ(88200), \
+	AUDIO_SAMPLE_FREQ(96000)
+#endif
+
 #define AUDIO_MAX_SAMPLE_NUM (96 + 1)						 // (96kHz/1kHz +2)
 #define AUDIO_MAX_PACKET_SIZE (2 * 3 * AUDIO_MAX_SAMPLE_NUM) // 2ch * 3byte/ch * (freq[kHz / 1[kHz] + 1)
 
@@ -66,7 +80,7 @@ struct audio_device_config
 		struct __packed
 		{
 			USB_Audio_StdDescriptor_Format_t core;
-			USB_Audio_SampleFreq_t freqs[4]; // 44.1/48/88.2/96kHz対応のため配列数を2->4に増やす
+			USB_Audio_SampleFreq_t freqs[AUDIO_SAMPLE_FREQ_COUNT];
 		} format;
 	} as_audio;
 	struct __packed
@@ -84,7 +98,7 @@ struct audio_device_config
 		struct __packed
 		{
 			USB_Audio_StdDescriptor_Format_t core;
-			USB_Audio_SampleFreq_t freqs[4]; // <- 44.1/48/88.2/96kHz対応のため配列数を4とする
+			USB_Audio_SampleFreq_t freqs[AUDIO_SAMPLE_FREQ_COUNT];
 		} format;
 	} as_audio_2;
 	struct __packed
@@ -199,12 +213,7 @@ static const struct audio_device_config audio_device_config =
 					.bBitResolution = 16,
 					.bSampleFrequencyType = count_of(audio_device_config.as_audio.format.freqs),
 				},
-				.freqs = {
-					AUDIO_SAMPLE_FREQ(44100),
-					AUDIO_SAMPLE_FREQ(48000),
-					AUDIO_SAMPLE_FREQ(88200),
-					AUDIO_SAMPLE_FREQ(96000),
-				},
+				.freqs = {AUDIO_SAMPLE_FREQS},
 			},
 		},
 		.ep1 = {.core = {
@@ -263,7 +272,7 @@ static const struct audio_device_config audio_device_config =
 					.bBitResolution = 24, // 24bit
 					.bSampleFrequencyType = count_of(audio_device_config.as_audio_2.format.freqs),
 				},
-				.freqs = {AUDIO_SAMPLE_FREQ(44100), AUDIO_SAMPLE_FREQ(48000), AUDIO_SAMPLE_FREQ(88200), AUDIO_SAMPLE_FREQ(96000)},
+				.freqs = {AUDIO_SAMPLE_FREQS},
 			},
 		},
 		.ep1_2 = {.core = {
@@ -611,6 +620,7 @@ static bool as_set_alternate(struct usb_interface *interface, uint alt)
 	default:
 		break;
 	}
+	gpio_put(ONBOARD_LED_PIN, audio_state.bit_depth != 24);
 	//    usb_warn("SET ALTERNATE %d, bit_depth = %d\n", alt, audio_state.bit_depth);
 	return alt < 4;
 }

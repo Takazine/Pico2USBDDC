@@ -99,6 +99,9 @@
 
 // User Configurable end ------------------------------------------------------------
 
+// USB入力FS制限　スマホ内SRCを使わずにUSB-DDCにてオーバーサンプリングする設定です
+#define USB_44K48K_ONLY (true)
+
 // システムクロック
 #define SYS_CLOCK_KHZ_44K (336000)
 #define SYS_CLOCK_KHZ_48K (336000)

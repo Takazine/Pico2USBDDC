@@ -179,9 +179,6 @@ bool __not_in_flash_func(core0_timer_callback)(struct repeating_timer *t)
 		is_high_power_mode = ALWAYS_HIGH_POWER;
 #endif
 
-		gpio_put(ONBOARD_LED_PIN, is_high_power_mode);
-
-
 		// 再生停止時にアップサンプリングフラグとバッファをクリアする
 		if ((now_playing == now_playing_old) && (!is_cleared_buffer))
 		{
@@ -265,7 +262,7 @@ int main(void)
 	gpio_pull_down(POWER_MODE_SWITCH_PIN);
 #endif
 
-	// オンボードLED点灯用
+	// USB入力bit深度表示LED (L-Active、Highで消灯)
 	gpio_init(ONBOARD_LED_PIN);
 	gpio_set_dir(ONBOARD_LED_PIN, GPIO_OUT);
 	gpio_put(ONBOARD_LED_PIN, true);
