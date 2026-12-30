@@ -28,10 +28,20 @@
 #define TEST_PIN1 (1)
 #define TEST_PIN2 (0)
 
+
+#define ONLY_44K48K (false) // 入力を44.1kHz/48kHzに制限trueにする
+
+#if ONLY_44K48K
 // String Desc.
 #define MFG_NAME ("Takazine")
 #define DEVICE_NAME ("Pico2 USB-DDC")
+#define WEBSITE_ADDR ("1234ABCDE")
+#else
+// String Desc.
+#define MFG_NAME ("Takazine")
+#define DEVICE_NAME ("Pico2 USB-DDC Hi-Res Audio")
 #define WEBSITE_ADDR ("1234ABCD")
+#endif
 
 // Faster I2S slew rate
 #define I2S_SLEWRATE_FAST_ENABLE (true)

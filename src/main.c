@@ -266,6 +266,7 @@ int main(void)
 	gpio_init(ONBOARD_LED_PIN);
 	gpio_set_dir(ONBOARD_LED_PIN, GPIO_OUT);
 	gpio_put(ONBOARD_LED_PIN, true);
+	uint32_t last_led_bit_depth = audio_state.bit_depth;
 
 	neopixel_init();
 	neopix_rgb(127, 127, 127); // NeoPixelを点灯する
@@ -317,6 +318,13 @@ int main(void)
 	while (true)
 	{
 		// watchdog_update();
+
+		uint32_t bit_depth = audio_state.bit_depth;
+		if (bit_depth != last_led_bit_depth)
+		{
+			gpio_put(ONBOARD_LED_PIN, bit_depth != 24);
+			last_led_bit_depth = bit_depth;
+		}
 
 		volume_control();
 		neopixel_update_clock();
