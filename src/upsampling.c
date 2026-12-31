@@ -12,6 +12,7 @@
 #include "common.h"
 #include "fft_fir_core0.h"
 #include "fft_fir_core1.h"
+#include "nos.h"
 
 extern volatile bool is_high_power_mode;
 
@@ -51,6 +52,7 @@ static CORE1_POLY_STATE core1_poly_state_L;
 static CORE1_POLY_STATE core1_poly_state_R;
 static const CORE1_POLY_PROFILE *core1_poly_profile_active;
 
+#if CORE1_FIR_MODE == CORE1_FIR_MODE_HALF_BAND
 static void __not_in_flash_func(halfband_interp2)(
     const float *input,
     float *output,
@@ -75,6 +77,7 @@ static void __not_in_flash_func(halfband_interp2)(
         output[(n * 2u) + 1u] = center * state[center_index];
     }
 }
+#endif
 
 // ARM FIR構造体
 
@@ -295,122 +298,50 @@ static uint32_t __not_in_flash_func(fast_BQ_filter_4x_0)(uint32_t length, float 
 // アップサンプリングに使用するメモリを静的確保
 static int32_t buffer_copy_from_ep_left_ch[FFT_FIR_MAX_INPUT];
 static int32_t buffer_copy_from_ep_right_ch[FFT_FIR_MAX_INPUT];
-static float fft_stage1_L[FFT_FIR_MAX_OUTPUT];
-static float fft_stage1_R[FFT_FIR_MAX_OUTPUT];
-static float fft_output_L[FFT_FIR_MAX_OUTPUT];
-static float fft_output_R[FFT_FIR_MAX_OUTPUT];
+static float nos_output_L[FFT_FIR_MAX_OUTPUT];
+static float nos_output_R[FFT_FIR_MAX_OUTPUT];
 
 void __not_in_flash_func(upsampling_process_core0)(void)
 {
-    int32_t size_buf = get_size_using(&buffer_ep_Lch);
+    int32_t size_buf = (int32_t)get_size_using(&buffer_ep_Lch);
     uint16_t ratio = get_ratio_upsampling_core0(audio_state.freq);
-    uint32_t save;
-    bool is_44k1_family = (audio_state.freq == 44100 || audio_state.freq == 88200 || audio_state.freq == 176400);
-
-    if (size_buf <= 0)
+    if (size_buf <= 0 || ratio == 0 || ratio > NOS_MAX_UP_RATIO)
         return;
 
-    if (ratio <= 1)
-    {
-        uint32_t length = saturation_i32(size_buf, FFT_FIR_MAX_INPUT, 0);
-        if (get_size_remain(&buffer_upsr_data_Lch_0) < (int32_t)length)
-            return;
-
-        save = save_and_disable_interrupts();
-        ringbuf_read_array_no_spinlock(buffer_copy_from_ep_left_ch, length, &buffer_ep_Lch);
-        ringbuf_read_array_no_spinlock(buffer_copy_from_ep_right_ch, length, &buffer_ep_Rch);
-        restore_interrupts(save);
-
-        save = save_and_disable_interrupts();
-        ringbuf_write_array_spinlock(buffer_copy_from_ep_left_ch, length, &buffer_upsr_data_Lch_0);
-        ringbuf_write_array_spinlock(buffer_copy_from_ep_right_ch, length, &buffer_upsr_data_Rch_0);
-        restore_interrupts(save);
-        return;
-    }
-
-    uint16_t stage1_ratio = 0;
-    if (ratio == 8 && !is_high_power_mode)
-        stage1_ratio = 4;
-
-    if (stage1_ratio > 0)
-    {
-        const FFT_FIR_PROFILE *profile_stage1 = fft_fir_core0_select_profile(audio_state.freq, stage1_ratio, is_high_power_mode);
-        if (profile_stage1 == NULL)
-            goto single_stage;
-
-        uint32_t input_len = profile_stage1->input_len;
-        uint32_t stage1_out_len = input_len * stage1_ratio;
-        uint32_t output_len = stage1_out_len * 2u;
-        if (output_len != (input_len * ratio))
-            goto single_stage;
-
-        if (size_buf < (int32_t)input_len)
-            return;
-        if (get_size_remain(&buffer_upsr_data_Lch_0) < (int32_t)output_len)
-            return;
-
-        save = save_and_disable_interrupts();
-        ringbuf_read_array_no_spinlock(buffer_copy_from_ep_left_ch, input_len, &buffer_ep_Lch);
-        ringbuf_read_array_no_spinlock(buffer_copy_from_ep_right_ch, input_len, &buffer_ep_Rch);
-        restore_interrupts(save);
-
-        uint32_t produced_stage1 = fft_fir_core0_process_block_stage(
-            profile_stage1,
-            (float *)buffer_copy_from_ep_left_ch,
-            (float *)buffer_copy_from_ep_right_ch,
-            fft_stage1_L,
-            fft_stage1_R,
-            0);
-        if (produced_stage1 == 0 || produced_stage1 != stage1_out_len)
-            return;
-
-        const float *hb_even = is_44k1_family ? fft_fir_halfband_even_44 : fft_fir_halfband_even_48;
-        float hb_center = is_44k1_family ? fft_fir_halfband_center_44 : fft_fir_halfband_center_48;
-        uint32_t hb_len = is_44k1_family ? FFT_FIR_HALF_BAND_EVEN_TAPS_44 : FFT_FIR_HALF_BAND_EVEN_TAPS_48;
-        uint32_t hb_center_index = is_44k1_family ? FFT_FIR_HALF_BAND_CENTER_INDEX_44 : FFT_FIR_HALF_BAND_CENTER_INDEX_48;
-        float *hb_state_L = is_44k1_family ? hb_state_L_44 : hb_state_L_48;
-        float *hb_state_R = is_44k1_family ? hb_state_R_44 : hb_state_R_48;
-
-        halfband_interp2(fft_stage1_L, fft_output_L, produced_stage1, hb_even, hb_len, hb_center, hb_center_index, hb_state_L);
-        halfband_interp2(fft_stage1_R, fft_output_R, produced_stage1, hb_even, hb_len, hb_center, hb_center_index, hb_state_R);
-
-        save = save_and_disable_interrupts();
-        ringbuf_write_array_spinlock((int32_t *)fft_output_L, output_len, &buffer_upsr_data_Lch_0);
-        ringbuf_write_array_spinlock((int32_t *)fft_output_R, output_len, &buffer_upsr_data_Rch_0);
-        restore_interrupts(save);
-        return;
-    }
-
-single_stage:
-    const FFT_FIR_PROFILE *profile = fft_fir_core0_select_profile(audio_state.freq, ratio, is_high_power_mode);
-    if (profile == NULL)
+    int64_t remain_L = get_size_remain(&buffer_upsr_data_Lch_0);
+    int64_t remain_R = get_size_remain(&buffer_upsr_data_Rch_0);
+    int64_t output_remain = (remain_L < remain_R) ? remain_L : remain_R;
+    if (output_remain < ratio)
         return;
 
-    uint32_t input_len = profile->input_len;
-    uint32_t output_len = input_len * profile->up_ratio;
-
-    if (size_buf < (int32_t)input_len)
+    uint32_t max_input_len = FFT_FIR_MAX_OUTPUT / ratio;
+    if (max_input_len > FFT_FIR_MAX_INPUT)
+        max_input_len = FFT_FIR_MAX_INPUT;
+    uint32_t max_by_output_space = (uint32_t)(output_remain / ratio);
+    if (max_input_len > max_by_output_space)
+        max_input_len = max_by_output_space;
+    uint32_t input_len = ((uint32_t)size_buf < max_input_len) ? (uint32_t)size_buf : max_input_len;
+    if (input_len == 0)
         return;
-    if (get_size_remain(&buffer_upsr_data_Lch_0) < (int32_t)output_len)
-        return;
 
-    save = save_and_disable_interrupts();
+    uint32_t save = save_and_disable_interrupts();
     ringbuf_read_array_no_spinlock(buffer_copy_from_ep_left_ch, input_len, &buffer_ep_Lch);
     ringbuf_read_array_no_spinlock(buffer_copy_from_ep_right_ch, input_len, &buffer_ep_Rch);
     restore_interrupts(save);
 
-    uint32_t produced = fft_fir_core0_process_block(
-        profile,
+    uint32_t produced = nos_upsample_stereo_block(
         (float *)buffer_copy_from_ep_left_ch,
         (float *)buffer_copy_from_ep_right_ch,
-        fft_output_L,
-        fft_output_R);
-    if (produced == 0)
+        nos_output_L,
+        nos_output_R,
+        input_len,
+        ratio);
+    if (produced != input_len * ratio)
         return;
 
     save = save_and_disable_interrupts();
-    ringbuf_write_array_spinlock((int32_t *)fft_output_L, produced, &buffer_upsr_data_Lch_0);
-    ringbuf_write_array_spinlock((int32_t *)fft_output_R, produced, &buffer_upsr_data_Rch_0);
+    ringbuf_write_array_spinlock((int32_t *)nos_output_L, produced, &buffer_upsr_data_Lch_0);
+    ringbuf_write_array_spinlock((int32_t *)nos_output_R, produced, &buffer_upsr_data_Rch_0);
     restore_interrupts(save);
 }
 

@@ -32,6 +32,7 @@ add_executable(Pico2USBDDC
         upsampling_coef.c
         fft_fir_coef.c
         upsampling.c
+        nos.c
         fft_fir_core0.c
         fft_fir_core1.c
         ringbuffer.c

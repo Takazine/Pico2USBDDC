@@ -69,7 +69,7 @@
 #define MUTE_PIN (7)
 
 // Upsampler control
-// Core0 ratio is for 48k family; 96k uses /2, 192k uses /4 (min 1).
+// NOS Core0 ratios target 352.8/384 kHz output for supported input rates.
 #define CORE0_UP_RATIO_HP (8)
 #define CORE0_UP_RATIO_LP (4)
 // Core1 ratio is applied directly (1/2/4 are supported).
@@ -298,28 +298,20 @@ inline uint16_t ratio_to_bitshift(uint16_t ratio)
 // アップサンプリング倍率取得関数(Core0)
 inline uint16_t get_ratio_upsampling_core0(uint32_t freq)
 {
-	uint16_t base = is_high_power_mode ? CORE0_UP_RATIO_HP : CORE0_UP_RATIO_LP;
-	uint16_t ratio;
 	switch (freq)
 	{
 	case 192000:
 	case 176400:
-		ratio = base >> 2;
-		break;
+		return 2;
 	case 96000:
 	case 88200:
-		ratio = base >> 1;
-		break;
+		return 4;
 	case 48000:
 	case 44100:
+		return 8;
 	default:
-		ratio = base;
-		break;
+		return CORE0_UP_RATIO_HP;
 	}
-
-	if (ratio == 0)
-		return 1;
-	return ratio;
 }
 
 inline uint16_t get_ratio_upsampling_core1(void)
