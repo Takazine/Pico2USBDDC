@@ -1,7 +1,8 @@
-# Pico2USBDDC (USB Digital Audio Device)
+# Pico2USBDDC (USB Digital Audio Device) NOS mode
 
 本プロジェクトは、虹色アリスさんのPico2UltraHiResUSBDDCをベースにRP2350(RaspberryPiPico2)上で動作する、**USB Audio Class 1.0** に準拠した **USBデジタルオーディオコンバータ（USB-DDC）** です。 
-USB経由で入力された2ch PCMオーディオ信号に対し、高品質なアップサンプリング処理を行い、**I²Sインターフェイス**を通じてDACチップへ出力します。またMCKL出力を追加して対応DACの拡大をはかりました。
+MCKL出力を追加して対応DACの拡大をはかりました。
+本ブランチは強制NOSモード動作です。　アップサンプリング時にフィルタを通さず前値ホールドで352.8kHz/384kHzのI2Sを出力し、DAC-IC内部のSRCを実質的に無効化します。　ICの種類によってはさらに2倍のfsが必要かもしれません。
 
 ---
 
@@ -38,6 +39,10 @@ USB経由で入力された2ch PCMオーディオ信号に対し、高品質な�
   - 88.2kHz：紫
   - 96kHz　：水色
 
+  <img src="image/neopix_color.jpg" alt="neopix led" width="50%"> \
+    24bit入力時は、USB-Cの反対側の黄LEDも追加点灯します
+
+
 ---
 
 ## 🔊 出力仕様（I²S側）
@@ -58,7 +63,7 @@ USB経由で入力された2ch PCMオーディオ信号に対し、高品質な�
 - **ESS ES9023P**
 - **ESS ES9218PQ**
 
-その他、32bit I²S インターフェースをサポートする DAC チップで使用可能です。
+その他、32bit I²S インターフェースをサポートする DAC チップで使用可能です
 
 ---
 
