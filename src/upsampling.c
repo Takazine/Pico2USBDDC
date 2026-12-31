@@ -164,6 +164,7 @@ extern void clear_bq_filter_delay(void)
     fft_fir_core1_reset();
 }
 
+#if !CORE1_USE_NOS
 static void __not_in_flash_func(polyphase_interp2)(
     const CORE1_POLY_PROFILE *profile,
     const float *input,
@@ -202,6 +203,7 @@ static void __not_in_flash_func(polyphase_interp2)(
     }
     state->index = idx;
 }
+#endif
 
 extern void clear_core1_halfband_state(void)
 {
@@ -226,6 +228,10 @@ extern void clear_core1_polyphase_state(void)
 
 uint32_t upsampling_core1_get_block_len(void)
 {
+#if CORE1_USE_NOS
+    // Core1 NOS mode does not require fixed block alignment.
+    return 0;
+#else
     uint16_t ratio = get_ratio_upsampling_core1();
     if (ratio <= 1)
         return 0;
@@ -248,9 +254,10 @@ uint32_t upsampling_core1_get_block_len(void)
         return 0;
 
     return profile->input_len;
+#endif
 }
 
-// upsampling biquad IIR filter NOS統合版 (RAM上で実行する)
+#if !CORE1_USE_NOS
 // upsampling biquad IIR filter NOS統合版 (RAM上で実行する)
 static uint32_t __not_in_flash_func(fast_BQ_filter_2x_3)(uint32_t length, float *p_in, float *p_out, arm_biquad_casd_df1_inst_f32 *S)
 {
@@ -294,6 +301,7 @@ static uint32_t __not_in_flash_func(fast_BQ_filter_4x_0)(uint32_t length, float 
     free(NOS_buffer);
     return length << 2;
 }
+#endif
 
 // アップサンプリングに使用するメモリを静的確保
 static int32_t buffer_copy_from_ep_left_ch[FFT_FIR_MAX_INPUT];
@@ -354,6 +362,13 @@ uint32_t __not_in_flash_func(upsampling_process_core1)(float *in_L, float *in_R,
         memcpy(out_R, in_R, sizeof(float) * length);
         return length;
     }
+#if CORE1_USE_NOS
+    if (ratio <= NOS_MAX_UP_RATIO)
+    {
+        return nos_upsample_stereo_block(in_L, in_R, out_L, out_R, length, ratio);
+    }
+    return 0;
+#else
     if (ratio == 4)
         goto fallback_iir;
 
@@ -457,4 +472,5 @@ fallback_iir:
         return len_L;
     }
     return length;
+#endif
 }

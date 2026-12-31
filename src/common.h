@@ -75,6 +75,8 @@
 // Core1 ratio is applied directly (1/2/4 are supported).
 #define CORE1_UP_RATIO_HP (1)
 #define CORE1_UP_RATIO_LP (1)
+// Core1 also uses NOS (zero-order hold) upsampling when ratio > 1.
+#define CORE1_USE_NOS (true)
 #define DEFAULT_GAIN_RATIO (0.88) // Adjust this according to your filter to avoid clipping.
 
 // ESS DAC Specific
@@ -109,7 +111,21 @@
 
 // User Configurable end ------------------------------------------------------------
 
-// システムクロック (12MHz XOSC -> REFDIV=1, 整数PIO分周 div=3 固定で分数分周ジッタ0)
+// システムクロック (12MHz XOSC -> REFDIV=1, 整数PIO分周 frac=0 固定で分数分周ジッタ0)
+#if CORE1_UP_RATIO_HP == 2
+// Core1 2x NOS時 (LRCK=705.6k/768kHz, BCK=MCLK=45.1584/49.152MHz, PIO div=1)
+// 44.1k/88.2kHz: VCO=1356MHz (FBDIV=113) / (5*3) = 90.400000MHz (+921.2ppm vs 90.3168MHz*1)
+// 48k/96kHz    : VCO=1572MHz (FBDIV=131) / (4*4) = 98.250000MHz (-549.3ppm vs 98.3040MHz*1)
+#define SYS_CLOCK_VCO_HZ_44K (1356000000u)
+#define SYS_CLOCK_PD1_44K (5u)
+#define SYS_CLOCK_PD2_44K (3u)
+#define SYS_CLOCK_VCO_HZ_48K (1572000000u)
+#define SYS_CLOCK_PD1_48K (4u)
+#define SYS_CLOCK_PD2_48K (4u)
+#define SYS_CLOCK_KHZ_44K (90400)
+#define SYS_CLOCK_KHZ_48K (98250)
+#else
+// Core1 1x時 (LRCK=352.8k/384kHz, BCK=MCLK=22.5792/24.576MHz, PIO div=3)
 // 44.1k/88.2kHz: VCO=948MHz (FBDIV=79) / (7*1) = 135.428571MHz (-344.2ppm vs 45.1584MHz*3)
 // 48k/96kHz    : VCO=1032MHz (FBDIV=86) / (7*1) = 147.428571MHz (-186.0ppm vs 49.1520MHz*3)
 #define SYS_CLOCK_VCO_HZ_44K (948000000u)
@@ -118,9 +134,10 @@
 #define SYS_CLOCK_VCO_HZ_48K (1032000000u)
 #define SYS_CLOCK_PD1_48K (7u)
 #define SYS_CLOCK_PD2_48K (1u)
-// 整数kHz版 (LPモード/参照用: 90.4MHz -> div=2 (+921.2ppm), 98.25MHz -> div=2 (-549.3ppm))
 #define SYS_CLOCK_KHZ_44K (135429)
 #define SYS_CLOCK_KHZ_48K (147429)
+#endif
+// 整数kHz版 (LPモード/参照用: 90.4MHz -> div=2 (+921.2ppm), 98.25MHz -> div=2 (-549.3ppm))
 #define SYS_CLOCK_KHZ_LP_44K (90400)
 #define SYS_CLOCK_KHZ_LP_48K (98250)
 
