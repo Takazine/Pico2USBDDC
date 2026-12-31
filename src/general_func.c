@@ -30,7 +30,7 @@ void renew_cpu_clock(bool is_high_power)
 		{
 			vreg_set_voltage(V_CORE_HI);
 			busy_wait_us(100);
-			set_sys_clock_khz(SYS_CLOCK_KHZ_48K, true);
+			set_sys_clock_pll(SYS_CLOCK_VCO_HZ_48K, SYS_CLOCK_PD1_48K, SYS_CLOCK_PD2_48K);
 			busy_wait_us(50);
 		}
 		else
@@ -49,7 +49,7 @@ void renew_cpu_clock(bool is_high_power)
 		{
 			vreg_set_voltage(V_CORE_HI);
 			busy_wait_us(100);
-			set_sys_clock_khz(SYS_CLOCK_KHZ_44K, true);
+			set_sys_clock_pll(SYS_CLOCK_VCO_HZ_44K, SYS_CLOCK_PD1_44K, SYS_CLOCK_PD2_44K);
 			busy_wait_us(50);
 		}
 		else

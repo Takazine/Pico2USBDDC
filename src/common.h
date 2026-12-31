@@ -109,16 +109,24 @@
 
 // User Configurable end ------------------------------------------------------------
 
-// システムクロック
-#define SYS_CLOCK_KHZ_44K (336000)
-#define SYS_CLOCK_KHZ_48K (336000)
-#define SYS_CLOCK_KHZ_LP_44K (208000)
-#define SYS_CLOCK_KHZ_LP_48K (208000)
-// 208M8/48k/64 = 67.968->68, 208M8/44k1/64 = 73.979->74
+// システムクロック (12MHz XOSC -> REFDIV=1, 整数PIO分周 div=3 固定で分数分周ジッタ0)
+// 44.1k/88.2kHz: VCO=948MHz (FBDIV=79) / (7*1) = 135.428571MHz (-344.2ppm vs 45.1584MHz*3)
+// 48k/96kHz    : VCO=1032MHz (FBDIV=86) / (7*1) = 147.428571MHz (-186.0ppm vs 49.1520MHz*3)
+#define SYS_CLOCK_VCO_HZ_44K (948000000u)
+#define SYS_CLOCK_PD1_44K (7u)
+#define SYS_CLOCK_PD2_44K (1u)
+#define SYS_CLOCK_VCO_HZ_48K (1032000000u)
+#define SYS_CLOCK_PD1_48K (7u)
+#define SYS_CLOCK_PD2_48K (1u)
+// 整数kHz版 (LPモード/参照用: 90.4MHz -> div=2 (+921.2ppm), 98.25MHz -> div=2 (-549.3ppm))
+#define SYS_CLOCK_KHZ_44K (135429)
+#define SYS_CLOCK_KHZ_48K (147429)
+#define SYS_CLOCK_KHZ_LP_44K (90400)
+#define SYS_CLOCK_KHZ_LP_48K (98250)
 
-// Core Voltage
+// Core Voltage (RP2350 standard voltage is 1.10V for up to 150MHz)
 //#define V_CORE_HI VREG_VOLTAGE_1_50
-#define V_CORE_HI VREG_VOLTAGE_1_25
+#define V_CORE_HI VREG_VOLTAGE_1_10
 #define V_CORE_LO VREG_VOLTAGE_1_05
 
 // Low-power idle (WFI) configuration

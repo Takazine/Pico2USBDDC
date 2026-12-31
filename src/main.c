@@ -219,10 +219,10 @@ int main(void)
 		sleep_us(BOOT_WAIT_TIME_US);
 	}
 
-	// 動作電圧とクロックを引き上げる
+	// 動作電圧とクロックを設定 (RP2350標準 1.10V / 初期44.1kHz系列 135.428571MHz)
 	vreg_set_voltage(V_CORE_HI);
 	sleep_ms(2);
-	set_sys_clock_khz(SYS_CLOCK_KHZ_44K, true);
+	set_sys_clock_pll(SYS_CLOCK_VCO_HZ_44K, SYS_CLOCK_PD1_44K, SYS_CLOCK_PD2_44K);
 	sleep_us(1);
 
 	stdout_uart_init();
