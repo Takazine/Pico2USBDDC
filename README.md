@@ -38,6 +38,11 @@ USB経由で入力された2ch PCMオーディオ信号に対し、高品質な�
   - 88.2kHz：紫
   - 96kHz　：水色
 
+  <img src="image/neopix_color.jpg" alt="neopix LED" width="50%">  
+  
+    24bit入力時はUSB-Cの反対側にある黄LEDも点灯します
+
+
 ---
 
 ## 🔊 出力仕様（I²S側）
@@ -96,7 +101,7 @@ RP2350(RaspberryPiPico2)上の仕様で可能な範囲で、出力ピンアサ�
 　　
 ### ピンアサイン
 
-デフォルトでは以下のようになっています (Seed XIAO RP2350推奨) 
+デフォルトでは以下のようになっています (Seed XIAO RP2350推奨) \
   <img src="image/XIAO_RP2350_PIN.png" alt="RP2040 PORT" width="50%"> 
 
 I2S
